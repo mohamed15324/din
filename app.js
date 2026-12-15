@@ -1665,10 +1665,15 @@ function mshPageHTML(p){
   rows+='<div class="msh-line"><span class="msh-inner">'+mshLineInner(s)+'</span></div>';
  }
  return '<div class="msh" id="mshPage">'
+  +'<div class="msh-nav" id="mshNav">'
+  +'<button type="button" class="msh-navb" data-msh="prev" aria-label="الصفحة السابقة">السابق</button>'
+  +'<button type="button" class="msh-navb msh-mid" data-msh="jump" aria-label="انتقل لصفحة">'+ar(p)+' / ٦٠٤</button>'
+  +'<button type="button" class="msh-navb" data-msh="next" aria-label="الصفحة التالية">التالي</button>'
+  +'</div>'
   +'<div class="msh-head"><span class="msh-juz">الجزء '+ar(mshPageJuz(p))+'</span><span class="msh-orn" aria-hidden="true">❁</span><span class="msh-sura">'+escape(mshPageSura(p))+'</span></div>'
   +'<div class="msh-lines">'+rows+'</div>'
   +'<div class="msh-foot"><span class="msh-pg'+(isWardDone(p)?' msh-pg-done':'')+'">'+ar(p)+(isWardDone(p)?' ✓':'')+'</span></div>'
-  +'<div class="msh-ui" id="mshUI"><div class="msh-info">'+escape(wardStrip())+'</div><div class="msh-row"><button type="button" class="msh-btn msh-done'+(isWardDone(p)?' on':'')+'" data-msh="done">'+(isWardDone(p)?'مقفولة ✓':'خلصت الصفحة')+'</button><button type="button" class="msh-btn" data-msh="share">شارك التقرير</button></div><div class="msh-row"><button type="button" class="msh-btn" data-msh="prev">السابق</button><button type="button" class="msh-btn msh-mid" data-msh="jump">'+ar(p)+' / ٦٠٤</button><button type="button" class="msh-btn" data-msh="next">التالي</button><button type="button" class="msh-btn msh-back" data-msh="back">رجوع</button></div></div>'
+  +'<div class="msh-ui" id="mshUI"><div class="msh-info">'+escape(wardStrip())+'</div><div class="msh-row"><button type="button" class="msh-btn msh-done'+(isWardDone(p)?' on':'')+'" data-msh="done">'+(isWardDone(p)?'مقفولة ✓':'خلصت الصفحة')+'</button><button type="button" class="msh-btn" data-msh="share">شارك التقرير</button><button type="button" class="msh-btn msh-back" data-msh="back">رجوع</button></div></div>'
   +'</div>';
 }
 function mshSlots(t){
@@ -1745,29 +1750,68 @@ function mshJustify(inner,boxW){
   if(k>1.004){inner.style.transformOrigin='right center';inner.style.transform='scaleX('+k.toFixed(4)+')';}
  }
 }
+function mshTabH(){
+ const tb=document.querySelector('.tabbar');
+ if(!tb)return 0;
+ const cs=getComputedStyle(tb);
+ if(cs.display==='none'||cs.visibility==='hidden')return 0;
+ return Math.round(tb.getBoundingClientRect().height)||0;
+}
 function mshFit(){
  const page=document.getElementById('mshPage');if(!page)return;
- const box=page.querySelector('.msh-lines');
+ const box=page.querySelector('.msh-lines');if(!box)return;
+ /* شريط التابات ثابت تحت، فبنحجز مكانه عشان مفيش حاجة تتقص */
+ page.style.setProperty('--tabh',mshTabH()+'px');
  const H=box.clientHeight||window.innerHeight;
- let fs=Math.max(12,Math.min(36,Math.round(H/15*0.62)));
- for(let it=0;it<5;it++){
+ const full=box.clientWidth;
+ if(!H||!full)return;
+ /* نسبة صفحة المصحف (عرض/طول ≈ 0.72) مقفولة في نص الشاشة */
+ const frameW=Math.max(220,Math.min(full,Math.round(H*0.72)));
+ const pad=Math.max(0,Math.min(Math.round((full-220)/2),Math.round((full-frameW)/2)));
+ box.style.paddingInline=pad+'px';
+ const inner=full-2*pad-2;
+ /* سقف الارتفاع: ١٥ سطر، وكل سطر محتاج 1.55 من حجم الخط عشان الحركات تفضل جوه السطر */
+ /* الصفحات القصيرة (الفاتحة وأول البقرة) بتاخد صفوف أقل وبتكبر الخط زي المصحف.
+    كل صف بياخد ارتفاعه الصريح، والصفوف الفاضية بتتقفل لصفر، فمفيش أي صف بيتقص. */
+ const kids=box.children;
+ const filledRow=function(row){return !!(row.querySelector('.msh-inner')||row.classList.contains('msh-band'));};
+ let nRows=0;
+ Array.prototype.forEach.call(kids,function(row){if(filledRow(row))nRows++;});
+ nRows=Math.max(1,Math.min(15,nRows));
+ const rowH=Math.max(12,Math.floor((H-7)/nRows));
+ box.style.gridTemplateRows=Array.prototype.map.call(kids,function(row){
+  return (filledRow(row)?rowH:0)+'px';
+ }).join(' ');
+ const fsH=Math.max(11,Math.floor(rowH/1.55));
+ let fs=fsH;
+ for(let it=0;it<4;it++){
   page.style.setProperty('--msh-fs',fs+'px');
   let maxNat=0;
   Array.prototype.forEach.call(page.querySelectorAll('.msh-line .msh-inner'),el=>{const w=el.scrollWidth;if(w>maxNat)maxNat=w;});
-  const W=box.clientWidth-6;
   if(!maxNat)break;
-  if(maxNat>W&&fs>12){fs=Math.max(12,Math.floor(fs*W/maxNat));continue;}
-  if(maxNat<W*0.86&&fs<36){const up=Math.min(36,Math.floor(fs*(W*0.97)/maxNat));if(up>fs){fs=up;continue;}}
+  if(maxNat>inner&&fs>11){fs=Math.max(11,Math.floor(fs*inner/maxNat));continue;}
   break;
  }
+ fs=Math.min(fs,fsH);
  page.style.setProperty('--msh-fs',fs+'px');
- Array.prototype.forEach.call(page.querySelectorAll('.msh-line'),line=>{
-  const inner=line.querySelector('.msh-inner');
-  if(inner&&!line.classList.contains('msh-basm'))mshJustify(inner,line.clientWidth-2);
- });
+ const justAll=function(){
+  Array.prototype.forEach.call(page.querySelectorAll('.msh-line'),line=>{
+   const el=line.querySelector('.msh-inner');
+   if(el&&!line.classList.contains('msh-basm'))mshJustify(el,line.clientWidth-2);
+  });
+ };
+ justAll();
+}
+function mshTurn(dir){
+ const page=document.getElementById('mshPage');
+ const p=readPage+dir;
+ if(p<1||p>604)return;
+ if(page)page.classList.add(dir>0?'msh-next':'msh-prev');
+ setTimeout(function(){mshSetPage(p);},170);
 }
 function mshSetPage(p){p=Math.max(1,Math.min(604,+p||1));readPage=p;put('readPage',p);render(false);}
 let mshWardArmed=true;
+let mshDragged=0;
 function mshWardJump(){
  if(!mshWardArmed||!wardOn())return false;
  mshWardArmed=false;
@@ -1777,6 +1821,31 @@ function mshWardJump(){
 }
 function mshBind(){
  if(mshWardJump())return;
+ const pg=document.getElementById('mshPage');
+ if(pg&&!pg.getAttribute('data-swipe')){
+  pg.setAttribute('data-swipe','1');
+  let x0=null,y0=null;
+  const down=function(e){
+   if(e.target&&e.target.closest&&e.target.closest('button'))return;
+   if(e.pointerType==='mouse'&&e.button!==0)return;
+   x0=e.clientX;y0=e.clientY;
+  };
+  const up=function(e){
+   if(x0==null)return;
+   const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;
+   if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.6)return;
+   mshDragged=Date.now();
+   mshTurn(dx>0?-1:1);
+  };
+  if(window.PointerEvent){
+   pg.addEventListener('pointerdown',down);
+   pg.addEventListener('pointerup',up);
+   pg.addEventListener('pointercancel',function(){x0=null;});
+  }else{
+   pg.addEventListener('touchstart',function(e){if(e.touches.length===1)down({target:e.target,pointerType:'touch',clientX:e.touches[0].clientX,clientY:e.touches[0].clientY});},{passive:true});
+   pg.addEventListener('touchend',function(e){const t=e.changedTouches[0];up({clientX:t.clientX,clientY:t.clientY});},{passive:true});
+  }
+ }
  Array.prototype.forEach.call(app.querySelectorAll('[data-msh]'),el=>el.onclick=e=>{
   e.stopPropagation();
   const a=el.getAttribute('data-msh');
@@ -1791,7 +1860,7 @@ function mshBind(){
   else if(a==='back')prev();
  });
  const page=document.getElementById('mshPage');
- if(page)page.onclick=()=>{page.classList.toggle('msh-hide-ui');};
+ if(page)page.onclick=()=>{if(Date.now()-(mshDragged||0)<450)return;page.classList.toggle('msh-hide-ui');};
  const run=()=>setTimeout(mshFit,0);
  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(run);setTimeout(run,60);}
  else run();
@@ -1813,5 +1882,5 @@ color();render(true);
 setTimeout(function(){try{if(get('np:on',false)&&window.NativeTools&&NativeTools.nextPrayerRefresh)NativeTools.nextPrayerRefresh();}catch(e){}},1200);
 
 /* hooks for social.js (الأصدقاء والتحدي) */
-window.App={render:render,go:go,prev:prev,replace:replace,get:get,put:put,escape:escape,ar:ar,button:button,intro:intro,DRAWER:DRAWER,view:function(){return view;}};
+window.App={render:render,go:go,prev:prev,replace:replace,get:get,put:put,escape:escape,ar:ar,button:button,intro:intro,DRAWER:DRAWER,view:function(){return view;},msh:function(p){mshSetPage(p);}};
 })();

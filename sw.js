@@ -2,7 +2,7 @@
    الشبكة أولًا للواجهة (index.html وملفات الـJS والستايل) عشان أي تحديث يوصل فورًا،
    والكاش للأصول الثقيلة (خطوط، بيانات، صوت) عشان يشتغل بدون إنترنت.
    اسم الكاش متغيّر مع كل إصدار + activate بيمسح القديم وبيعمل تحديث للصفحة المفتوحة. */
-var BUILD = '3.9.7';
+var BUILD = '3.9.8';
 var CACHE = 'taalam-shell-' + BUILD;
 var SHELL = ['./', './index.html', './style.css', './app.js', './score.js', './web-native.js', './social.js',
   './lessons.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
