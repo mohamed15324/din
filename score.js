@@ -132,10 +132,16 @@
   /* صورة المستخدم: بتيجي من الجهاز وبتتحفظ جوه التطبيق */
   function avatarVer() { return get('avatar:ver', 0) || 0; }
   function setAvatar(v) { put('avatar:ver', v || 0); }
-  function avatarHTML() {
+  function avatarSrc() {
+    var d = get('avatar:data', '');
+    if (d) return d;                     /* الويب: الصورة محفوظة كـ data URL */
     var v = avatarVer();
+    return v ? ('/avatar.jpg?v=' + v) : '';   /* أندرويد: الملف من الطبقة الأصلية */
+  }
+  function avatarHTML() {
     var ph = '<span class="pl-ph" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8.5" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span>';
-    return ph + (v ? '<img class="pl-img" src="/avatar.jpg?v=' + v + '" alt="صورتك" hidden>' : '');
+    var src = avatarSrc();
+    return ph + (src ? '<img class="pl-img" src="' + src + '" alt="صورتك" hidden>' : '');
   }
 
   /* كارت اللاعب في أول الرئيسية: الصورة + المستوى + الرتبة + النقط */

@@ -513,3 +513,39 @@ body.reading .shell{padding-bottom:0}
 .pl-left{color:var(--muted);font-size:.78rem}
 .pl-foot{display:flex;justify-content:flex-start;margin-top:6px}
 .earned{margin-top:6px;font-weight:700;color:var(--gold);font-size:.95rem}
+
+/* ===== القبلة ===== */
+.qibla{text-align:center}
+.qib-ring{position:relative;width:230px;height:230px;margin:8px auto 14px;border-radius:50%;border:2px solid var(--line);background:var(--tint);display:grid;place-items:center}
+.qib-ring span{position:absolute;font-size:.8rem;font-weight:700;color:var(--muted)}
+.qib-n{top:8px;left:50%;transform:translateX(-50%)}
+.qib-s{bottom:8px;left:50%;transform:translateX(-50%)}
+.qib-e{right:10px;top:50%;transform:translateY(-50%)}
+.qib-w{left:10px;top:50%;transform:translateY(-50%)}
+.qib-arrow{color:var(--primary);transform-origin:50% 50%;transition:transform .18s linear}
+.qib-deg{margin:0 0 4px;font-size:1.05rem}
+.qib-deg strong{color:var(--gold)}
+
+/* ===== الأصدقاء والتحدي ===== */
+.field{margin:0 0 12px}
+.soc-code{font-size:1.9rem;font-weight:800;letter-spacing:.22em;color:var(--ink);text-align:center;margin:6px 0 2px;direction:ltr;font-family:PlexArabic,monospace}
+.soc-err{color:var(--danger);font-weight:700}
+.soc-req{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem;font-weight:700}
+.soc-req:last-child{border-bottom:0}
+.soc-req-b{display:flex;gap:6px;align-items:center}
+.soc-req-b button{min-height:38px;padding:4px 12px;font-size:.82rem;border-radius:11px}
+.chal-score{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 2px}
+.chal-side{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 0;min-width:0}
+.chal-who{font-size:.78rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chal-num{font-size:2.2rem;font-weight:800;color:var(--ink);line-height:1.1}
+.chal-vs{font-size:1.1rem;color:var(--muted);flex:0 0 auto}
+.chal-lead{text-align:center}
+.chal-prays{display:flex;flex-direction:column;gap:8px}
+.chal-prow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.82rem;margin:0 0 4px}
+.chal-pname{min-width:52px;font-weight:700;color:var(--ink)}
+.chal-pcell{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.chal-prow .ask-chip{font-size:.74rem;padding:5px 8px}
+.chal-day{opacity:.55}
+.chal-today{opacity:1;border-color:var(--gold)}
+
+.soc-note{align-self:flex-start;font-size:.78rem;color:var(--muted);line-height:1.6;background:var(--tint);border:1px solid var(--gold-line);border-radius:12px;padding:6px 10px}
