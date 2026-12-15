@@ -297,15 +297,15 @@ body.printing main{max-width:760px;margin:auto;padding:8px 0}
 .msh-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.78rem;font-family:PlexArabic,sans-serif;color:var(--gold);border-bottom:1px solid var(--gold-line);padding:2px 2px 6px}
 .msh-orn{color:var(--gold);font-size:.9rem}
 .msh-lines{flex:1;display:grid;grid-template-rows:repeat(15,1fr);padding:6px 0 2px;overflow:hidden}
-.msh-line{display:flex;align-items:center;justify-content:flex-start;overflow:hidden;min-height:0}
+.msh-line{display:grid;align-items:center;justify-items:start;overflow:hidden;min-height:0}
 .msh-inner{display:block;white-space:nowrap;font-size:var(--msh-fs,20px);line-height:1.05;height:calc(var(--msh-fs,20px) * 1.05);font-family:AmiriQuran,serif;flex:0 0 auto}
-.msh-seg{white-space:nowrap}
+.msh-seg{display:inline}
 .msh-num{display:inline-block;font-family:PlexArabic,sans-serif;font-size:.62em;color:var(--gold);border:1px solid var(--gold);border-radius:50%;padding:0 .26em;margin:0 .2em;height:1.45em;line-height:1.45em;vertical-align:middle}
 .msh-sajda{color:var(--gold);margin:0 .2em;font-size:.9em}
-.msh-band{justify-content:center}
+.msh-band{justify-items:center}
 .msh-band-in{display:block;width:100%;text-align:center;border:1px solid var(--gold);border-radius:8px;background:var(--gold-soft);padding:2px 0}
 .msh-band-t{font-size:.84rem;font-family:PlexArabic,sans-serif;color:var(--ink);font-weight:700}
-.msh-basm{justify-content:center}
+.msh-basm{justify-items:center}
 .msh-basm .msh-inner{font-size:calc(var(--msh-fs,20px) * .9)}
 .msh-foot{display:flex;justify-content:center;padding:2px 0 4px}
 .msh-pg{font-family:PlexArabic,sans-serif;font-size:.72rem;color:var(--gold);border:1px solid var(--gold);border-radius:50%;padding:1px 9px;min-width:36px;text-align:center;font-weight:700}
@@ -549,3 +549,6 @@ body.reading .shell{padding-bottom:0}
 .chal-today{opacity:1;border-color:var(--gold)}
 
 .soc-note{align-self:flex-start;font-size:.78rem;color:var(--muted);line-height:1.6;background:var(--tint);border:1px solid var(--gold-line);border-radius:12px;padding:6px 10px}
+
+/* المصحف: على الشاشات العريضة يبقى صفحة في النص مش سطر طويل */
+@media (min-width:600px){.msh{padding-inline:max(12px,calc((100vw - 40rem)/2))}}

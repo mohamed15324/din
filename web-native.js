@@ -8,6 +8,26 @@
   'use strict';
   var W = window;
   if (W.NativePrayer && W.NativeAudio && W.NativeTools) return; /* داخل تطبيق أندرويد */
+  W.__WEBAPP = true;
+  var BUILD = '3.9.7';
+  /* لو الإصدار اتغيّر: امسح كاش الواجهة القديم وسجّل من جديد، وبعدها تحديث واحد */
+  try {
+    var seenBuild = ls('web:build', '');
+    if (seenBuild !== BUILD) {
+      lsSet('web:build', BUILD);
+      if (seenBuild && 'caches' in W) {
+        caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })
+          .then(function () { return ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : null; })
+          .then(function () {
+            if (location.protocol.indexOf('http') === 0) {
+              var k = 'web:reloaded';
+              var done = false; try { done = sessionStorage.getItem(k) === BUILD; } catch (e) {}
+              if (!done) { try { sessionStorage.setItem(k, BUILD); } catch (e) {} location.reload(); }
+            }
+          }).catch(function () {});
+      }
+    }
+  } catch (e) {}
 
   /* ---------- أدوات ---------- */
   function ls(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -159,6 +179,13 @@
       return JSON.stringify(o);
     },
     cities: function () { return JSON.stringify(CITIES.map(function (c) { return c[0]; })); },
+    setCity: function (i) {
+      var s = pget(); i = +i;
+      if (i >= 0 && i < CITIES.length) { s.city = CITIES[i][0]; s.lat = CITIES[i][1]; s.lon = CITIES[i][2]; pset(s); push(); }
+      return this.state();
+    },
+    useLocation: function () { askLocation(); return this.state(); },
+    pickImage: function () { pickImage(); },
     methods: function () { return JSON.stringify(METHOD_KEYS.map(function (k, i) { return [k, METHOD_NAMES[i]]; })); },
     set: function (key, value) {
       var s = pget();
@@ -281,7 +308,8 @@
     setTime: function (k, v) {
       var s = rget(), m = /^(\d{1,2}):(\d{2})$/.exec(String(v || ''));
       if (s[k] && m) { s[k].h = Math.max(0, Math.min(23, +m[1])); s[k].m = Math.max(0, Math.min(59, +m[2])); s[k].auto = false; lsSet(RK, s); }
-    }
+    },
+    setWirdFajr: function (on) { try { lsSet('web:wirdFajr', !!on); } catch (e) {} }
   };
 
   /* ---------- المؤقّت اللي بيشغّل الأذان والتذكيرات (الصفحة لازم تكون مفتوحة) ---------- */
@@ -545,6 +573,7 @@
     cancelReminder: function () { lsSet('web:mutReminder', 0); },
     nextPrayerNotif: function (on) { lsSet('web:nextNotif', !!on); if (on) NativePrayer.requestNotifications(); },
     nextPrayerRefresh: function () {}
+    ,reminder: function () { return 0; }
   };
   function fallbackCopy(text) {
     try {
@@ -566,7 +595,7 @@
   /* ---------- Service Worker + تثبيت كتطبيق ---------- */
   try {
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
     }
   } catch (e) {}
 })();

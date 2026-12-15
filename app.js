@@ -1,4 +1,6 @@
 (function(){'use strict';
+const APPVER=(document.querySelector('meta[name="app-version"]')||{}).content||'3.9.4';
+const APPPF=()=>window.__WEBAPP?'ويب':'أندرويد';
 const app=document.getElementById('app'),back=document.getElementById('back'),theme=document.getElementById('theme');
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const escape=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -720,6 +722,7 @@ function buildDrawer(){
   (title?`<p class="drawer-group">${escape(title)}</p>`:'')+
   items.map(([target,label,sym])=>`<button type="button" class="drawer-item" data-target="${target}" ${target===cur?'aria-current="true"':''}><span class="sym" aria-hidden="true">${sym}</span><span>${escape(label)}</span></button>`).join('')
  ).join('');
+ drawerNav.insertAdjacentHTML('beforeend','<div class="drawer-sep"></div><p class="drawer-group">الإصدار '+APPVER+' · نسخة '+APPPF()+'</p>');
  Array.prototype.forEach.call(drawerNav.querySelectorAll('[data-target]'),el=>el.onclick=()=>{
   const t=el.getAttribute('data-target');closeDrawer();
   if(t.indexOf('sec:')===0){const k=t.slice(4);if(secs[k])go({id:'section',key:k});}
@@ -1524,7 +1527,7 @@ function settingsHTML(){
  return intro('الإعدادات','المظهر','اختار الوضع اللي يريحك في القراءة. الاختيار بيتحفظ على جهازك.')
  +`<section class="panel"><h2>الوضع</h2><div class="mseg">${[['light','فاتح'],['dark','ليلي']].map(x=>`<button type="button" data-mode="${x[0]}" aria-pressed="${(x[0]==='dark')===d}">${x[1]}</button>`).join('')}</div></section>`
  +`<section class="panel"><h2>الورد اليومي</h2><p class="source">اختار كام صفحة في اليوم ومنين تبدأ. التطبيق بيحسب ورد كل يوم بالتاريخ، والمصحف بيفتح على صفحة النهاردة.</p><div class="mseg">${[1,2,3,4,5,10].map(n=>`<button type="button" data-wper="${n}" aria-pressed="${wardPages()===n}">${ar(n)} صفحة</button>`).join('')}</div><div class="action-row ward-row"><label class="ward-lbl" for="wardStart">صفحة البداية</label><input class="ward-inp" id="wardStart" type="number" inputmode="numeric" min="1" max="604" value="${wardStart()}"><button type="button" class="btn secondary" id="wardStartSave">احفظ</button></div><div class="mseg">${[['on','مفعّل'],['off','مقفول']].map(x=>`<button type="button" data-won="${x[0]}" aria-pressed="${(x[0]==='on')===wardOn()}">${x[1]}</button>`).join('')}</div><p class="source">اتقفل من ورد النهاردة: ${ar((wardDoneMap()[dkey()]||[]).length)} صفحة · الختمة وصلت لصفحة ${ar(khatmaMax()||1)} من ٦٠٤.</p></section>`
- +`<section class="panel"><h2>البحث في مصادر خارجية</h2><p class="source">مقفول افتراضيًا. لو فتحته، «اسأل» هيوريك لينكات لمواقع خارجية (quran.com، sunnah.com، إسلام ويب). ده محتاج إنترنت، والأجوبة دي من المواقع مش من التطبيق، والتطبيق نفسه بيفضل شغال أوفلاين.</p><div class="mseg">${[['on','مفعّل'],['off','مقفول']].map(x=>`<button type="button" data-ext="${x[0]}" aria-pressed="${(x[0]==='on')===(get('ext:on',false)===true)}">${x[1]}</button>`).join('')}</div></section><section class="panel"><h2>عدّاد الصلاة الجاية</h2><p class="source">إشعار ثابت بعدّاد تنازلي للصلاة الجاية، بيبان على شاشة القفل. مش بيرن ولا بيهز الجهاز.</p><div class="mseg">${[['on','مفعّل'],['off','مقفول']].map(x=>`<button type="button" data-np="${x[0]}" aria-pressed="${(x[0]==='on')===(get('np:on',false)===true)}">${x[1]}</button>`).join('')}</div></section><section class="panel"><h2>تذكيرات الأذكار</h2><p class="source">أذكار الصباح والمساء وباقي التذكيرات بقت في قسم «تذكيرات» في مجموعة الصلاة، مع اختيار الوقت لكل واحد.</p><div class="action-row">${button('openReminders','افتح قسم تذكيرات','secondary')}</div></section><section class="panel"><h2>عن التطبيق</h2><p class="source">بياناتك وتقدمك محفوظين على جهازك بس، والتطبيق شغال من غير إنترنت.</p><div class="action-row">${button('setSources','المصادر والمراجع','secondary')}</div></section>`;
+ +`<section class="panel"><h2>البحث في مصادر خارجية</h2><p class="source">مقفول افتراضيًا. لو فتحته، «اسأل» هيوريك لينكات لمواقع خارجية (quran.com، sunnah.com، إسلام ويب). ده محتاج إنترنت، والأجوبة دي من المواقع مش من التطبيق، والتطبيق نفسه بيفضل شغال أوفلاين.</p><div class="mseg">${[['on','مفعّل'],['off','مقفول']].map(x=>`<button type="button" data-ext="${x[0]}" aria-pressed="${(x[0]==='on')===(get('ext:on',false)===true)}">${x[1]}</button>`).join('')}</div></section><section class="panel"><h2>عدّاد الصلاة الجاية</h2><p class="source">إشعار ثابت بعدّاد تنازلي للصلاة الجاية، بيبان على شاشة القفل. مش بيرن ولا بيهز الجهاز.</p><div class="mseg">${[['on','مفعّل'],['off','مقفول']].map(x=>`<button type="button" data-np="${x[0]}" aria-pressed="${(x[0]==='on')===(get('np:on',false)===true)}">${x[1]}</button>`).join('')}</div></section><section class="panel"><h2>تذكيرات الأذكار</h2><p class="source">أذكار الصباح والمساء وباقي التذكيرات بقت في قسم «تذكيرات» في مجموعة الصلاة، مع اختيار الوقت لكل واحد.</p><div class="action-row">${button('openReminders','افتح قسم تذكيرات','secondary')}</div></section><section class="panel"><h2>عن التطبيق</h2><p class="source">بياناتك وتقدمك محفوظين على جهازك بس، والتطبيق شغال من غير إنترنت.</p><p class="source">الإصدار: '+APPVER+' · نسخة '+APPPF()+'</p><div class="action-row">${button('setSources','المصادر والمراجع','secondary')}</div></section>`;
 }
 function bindSettings(){
  Array.prototype.forEach.call(app.querySelectorAll('[data-pal]'),el=>el.onclick=()=>{put('palette',el.getAttribute('data-pal'));color();render(false);});
@@ -1705,49 +1708,39 @@ function mshKashida(text,target,ctx){
 function mshJustify(inner,boxW){
  const segs=inner.querySelectorAll('.msh-seg');
  if(!segs.length)return;
+ inner.style.wordSpacing='0';inner.style.transform='';
  const ctx=mshCtx();ctx.font=mshFontSpec();
  const raw=[],slots=[],w0=[];
  Array.prototype.forEach.call(segs,s=>{const t=s.getAttribute('data-raw')||s.textContent;raw.push(t);slots.push(mshSlots(t));w0.push(ctx.measureText(t).width);});
+ Array.prototype.forEach.call(segs,(s,i)=>{if(s.textContent!==raw[i])s.textContent=raw[i];});
  const target=boxW-2;
- const nat=inner.scrollWidth;
- if(nat>=target-1)return;
+ if(target<=0)return;
+ let w=inner.scrollWidth;
+ if(w>=target-1)return;
+ /* الكشيدة مسموح بيها بحد أقصى ٥٪ من عرض السطر، وبكشيدة واحدة في المقطع،
+    والباقي يتقفل بمسافة الكلمات وبمقياس عرض بسيط. من غير السقف ده السطر
+    على الشاشات العريضة كان بيتحشّي كشيدات ويطلع حروف متفرقة. */
  const tw=ctx.measureText('\u0640').width||1;
+ const deficit=target-w;
+ const budget=Math.min(deficit,Math.max(3,Math.round(w*0.05)));
  const sum=w0.reduce((a,b)=>a+b,0)||1;
- const deficit=target-nat;
- let counts=w0.map((w,i)=>Math.max(0,Math.min(slots[i].length*8,Math.round(deficit*(w/sum)/tw))));
- const apply=()=>{Array.prototype.forEach.call(segs,(s,i)=>{s.textContent=counts[i]?mshInsert(raw[i],slots[i],counts[i]):raw[i];});};
- apply();
- let w=inner.scrollWidth,guard=0;
- while(w>target&&guard++<24){
-  const over=w-target;
-  const cut=Math.max(1,Math.ceil(over/((tw||1)*Math.max(1,counts.length))));
-  let any=false;
-  for(let i=0;i<counts.length;i++){if(counts[i]>0){counts[i]=Math.max(0,counts[i]-cut);any=true;}}
-  if(!any)break;
-  apply();w=inner.scrollWidth;
- }
- guard=0;const full={};
- while(w<target-2&&guard++<220){
-  let best=-1,left=0;
-  let bestC=1e9;
-  for(let i=0;i<counts.length;i++){if(full[i])continue;const cap=slots[i].length*5;if(cap<=counts[i])continue;
-   const ratio=counts[i]/cap;if(ratio<bestC-1e-9||(Math.abs(ratio-bestC)<1e-9&&cap-counts[i]>left)){bestC=ratio;left=cap-counts[i];best=i;}}
-  if(best<0)break;
-  counts[best]++;apply();w=inner.scrollWidth;
-  if(w>target){counts[best]--;apply();w=inner.scrollWidth;full[best]=1;}
- }
+ let used=0;
+ Array.prototype.forEach.call(segs,(s,i)=>{
+  if(!slots[i].length)return;
+  let n=Math.floor(budget*(w0[i]/sum)/tw);
+  n=Math.max(0,Math.min(1,n));
+  if(n&&used+n*tw<=budget){s.textContent=mshInsert(raw[i],slots[i],n);used+=n*tw;}
+ });
+ w=inner.scrollWidth;
  if(w<target-2){
-  const nw=raw.length;
-  let extra=(target-w)/Math.max(1,nw);
-  if(extra>0){
-   if(extra>2.5)extra=2.5;
-   const probe=inner.scrollWidth;
-   inner.style.wordSpacing=extra.toFixed(2)+'px';
-   w=inner.scrollWidth;
-   if(w>target){inner.style.wordSpacing='0';w=probe;}
-  }
+  let extra=(target-w)/Math.max(1,raw.length);
+  if(extra>2.5)extra=2.5;
+  const probe=w;
+  inner.style.wordSpacing=extra.toFixed(2)+'px';
+  w=inner.scrollWidth;
+  if(w>target){inner.style.wordSpacing='0';w=probe;}
  }
- if(w<target-3&&target>0){
+ if(w<target-3&&w>0){
   const k=Math.min(1.06,target/w);
   if(k>1.004){inner.style.transformOrigin='right center';inner.style.transform='scaleX('+k.toFixed(4)+')';}
  }
