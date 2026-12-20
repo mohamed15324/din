@@ -1,7 +1,7 @@
 {
-  "name": "تعلّم دينك",
-  "short_name": "تعلّم دينك",
-  "description": "تعلّم دينك خطوة بخطوة: مسار دروس، قرآن وتفسير، مواقيت صلاة وأذان وقبلة، أذكار، ونظام نقط ومستويات.",
+  "name": "سبيل",
+  "short_name": "سبيل",
+  "description": "سبيل — خطوة بخطوة: مسار دروس، قرآن وتفسير، مواقيت صلاة وأذان وقبلة، أذكار، ونظام نقط ومستويات.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
@@ -11,8 +11,35 @@
   "background_color": "#F7F0E4",
   "theme_color": "#F7F0E4",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "apple-touch-icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

@@ -2,10 +2,16 @@
    الشبكة أولًا للواجهة (index.html وملفات الـJS والستايل) عشان أي تحديث يوصل فورًا،
    والكاش للأصول الثقيلة (خطوط، بيانات، صوت) عشان يشتغل بدون إنترنت.
    اسم الكاش متغيّر مع كل إصدار + activate بيمسح القديم وبيعمل تحديث للصفحة المفتوحة. */
-var BUILD = '3.9.8';
+var BUILD = '3.9.14';
 var CACHE = 'taalam-shell-' + BUILD;
-var SHELL = ['./', './index.html', './style.css', './app.js', './score.js', './web-native.js', './social.js',
-  './lessons.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var SHELL = ['./', './index.html', './style.css', './app.js', './boot.js', './score.js', './web-native.js', './social.js',
+  './lessons.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon-180.png', './favicon-32.png'];
+var CORE = ['./index.html', './style.css', './app.js', './boot.js', './score.js', './web-native.js', './social.js', './lessons.js',
+  './data/chapters.js', './data/quran.js', './data/audio.js', './data/mushaf.js', './data/adhkar.js', './data/riyadmeta.js',
+  './data/riyadsharh.js', './data/mutpairs.js', './data/searchindex.js', './data/riyadindex.js',
+  './fonts/quran-text.woff2', './fonts/amiri-quran.woff2', './fonts/amiri-latin.woff2',
+  './fonts/plex-ar-400.woff2', './fonts/plex-ar-600.woff2', './fonts/plex-ar-700.woff2',
+  './fonts/plex-lat-400.woff2', './fonts/plex-lat-700.woff2', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 var HEAVY = ['./data/', './fonts/', './adhan/'];
 
 self.addEventListener('install', function (e) {
@@ -79,7 +85,23 @@ self.addEventListener('notificationclick', function (e) {
 
 self.addEventListener('message', function (e) {
   var d = e.data || {};
+  if (d.type === 'warm') {
+    e.waitUntil(caches.open(CACHE).then(function (c) {
+      return c.keys().then(function (have) {
+        var names = have.map(function (r) { return new URL(r.url).pathname; });
+        var todo = CORE.filter(function (u) {
+          var p = new URL(u, self.location.href).pathname;
+          return names.indexOf(p) < 0;
+        });
+        return todo.reduce(function (chain, u) {
+          return chain.then(function () {
+            return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
+          });
+        }, Promise.resolve());
+      });
+    }));
+  }
   if (d.type === 'notify') {
-    self.registration.showNotification(d.title || 'تعلّم دينك', { body: d.body || '', icon: 'icon-192.png', tag: d.tag || 'taalam' });
+    self.registration.showNotification(d.title || 'سبيل', { body: d.body || '', icon: 'icon-192.png', tag: d.tag || 'taalam' });
   }
 });

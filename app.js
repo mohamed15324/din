@@ -84,6 +84,7 @@ function remindersHTML(){
 }
 function render(fresh){let html='', id=view.id,k=view.key, s, x; version++; const stamp=version;
  if(id!=='mutPrint')document.body.classList.remove('printing');
+ document.body.classList.toggle('msh-mode',id==='read');
  back.hidden=!historyLocal.length; document.getElementById('sources').hidden=id==='tour';document.querySelector('footer span').hidden=id==='tour';
  if(id==='tour'){
   const t=[['أهلاً بك','اختار قسم وابدأ','هتلاقي دروس قصيرة واختبار بعدها. افتح القرآن عشان تقرأ أو تفهم أو تسمع.'],['كمّل من مكانك','التطبيق بيفتكر تقدّمك','آخر صفحة ونتيجة الدروس بيتحفظوا على جهازك. والزر اللي فوق يغيّر بين الوضع الفاتح والداكن.']][view.t];
@@ -383,7 +384,7 @@ try{const tk=(id==='home'||id==='tour')?'home':((id==='quran'||id==='read'||id==
   Array.prototype.forEach.call(app.querySelectorAll('[data-fatv]'),el=>el.onclick=()=>{const p2=+el.getAttribute('data-fatv');mshWardArmed=false;readPage=Math.max(1,Math.min(604,p2||1));put('readPage',readPage);go({id:'read'});});
   const fb=document.getElementById('fatBody');if(fb)fb.scrollTop=fb.scrollHeight;
  }
- if(id==='read'){mshBind();}
+ if(id==='read'){mshBind();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){mshFit();});}
  if(id==='hifz'){
   action('hzNext',()=>{hz.done=true;render(false);});
   action('hzSkip',()=>{hzPick();render(false);});
@@ -1233,7 +1234,8 @@ function adhHTML(){
 
 /* ==================== اسأل: شات بحث أوفلاين ==================== */
 var ASKH='ask:hist';
-var SIDX=window.SIDX||{d:[],p:{}};
+var SIDX_EMPTY={d:[],p:{}};
+function sidx(){return window.SIDX||SIDX_EMPTY;}
 var ASK_PAGE=null,ASK_HNUM=null;
 function askHist(){return get(ASKH,[]);}
 function askSaveMsg(m){const h=askHist();h.push(m);put(ASKH,h.slice(-120));}
@@ -1264,7 +1266,7 @@ function askPageOf(key){
  return ASK_PAGE[key]||0;
 }
 function askHadithIndex(){
- if(!ASK_HNUM){
+ if(!ASK_HNUM&&window.riyadIndex){
   ASK_HNUM={};
   (window.riyadIndex||[]).forEach(r=>{const n=(r[2]!=null?r[2]:r[1]);ASK_HNUM[String(n)]=r;});
  }
@@ -1300,16 +1302,16 @@ function askSearch(q){
  if(ref)return [{k:ref.k,ref:ref.ref,score:99}];
  const stems=askTokens(q);
  if(!stems.length)return [];
- const N=SIDX.d.length,acc={};
+ const S=sidx(),N=S.d.length,acc={};
  stems.forEach(st=>{
-  const p=SIDX.p[st];if(!p)return;
+  const p=S.p[st];if(!p)return;
   const ids=askDecode(p),idf=Math.log(1+N/ids.length);
   ids.forEach(i=>{acc[i]=(acc[i]||0)+idf;});
  });
  const norm=askNorm(q);
  const out=[];
  Object.keys(acc).forEach(i=>{
-  const d=SIDX.d[+i];if(!d)return;
+  const d=S.d[+i];if(!d)return;
   let sc=acc[i];
   const txt=askDocText(d);
   if(norm&&txt&&askNorm(txt).indexOf(norm)>=0)sc+=6;
@@ -1430,6 +1432,17 @@ function askHTML(){
   +'<div class="ask-inbar"><input id="askIn" class="ask-in" type="text" placeholder="اكتب سؤالك…" autocomplete="off"><button type="button" class="ask-send" id="askSend">اسأل</button></div>';
 }
 function askSubmit(){
+ /* ملفات البحث بتتحمّل أول ما تحتاجها (تخفيف أول تحميل) */
+ if(!window.SIDX||!window.riyadIndex){
+  if(window.bootNeed){
+   mutToast('بيتحمّل البحث…');
+   window.bootNeed(['search','riyad']).then(function(){
+    ASK_HNUM=null;
+    if(window.SIDX&&window.riyadIndex)askSubmit();else mutToast('البحث مش متاح دلوقتي');
+   },function(){mutToast('مفيش اتصال — افتح الصفحة والنت شغال مرة واحدة');});
+   return;
+  }
+ }
  const el=document.getElementById('askIn');
  const q=((el&&el.value)||'').trim();
  if(!q)return;
@@ -1575,14 +1588,47 @@ function mshPageSura(p){
  for(const s of slots){if(s&&s[0]==='s')return label(s[1]);if(s&&s[0]==='a')return label(+s[1][0].split(':')[0]);}
  return '';
 }
+/* علامات الوقف بتترسم بالاختصار الصغير اللي في المصحف المدني (تغيير عرض بس، النص ما اتلمسش):
+   ۖ صلى (الوصل أولى) · ۗ قلى (الوقف أولى) · ۘ مـ (وقف لازم) · ۙ لا (وقف ممنوع) · ۚ ج (وقف جائز)
+   · ۛ ∴ (تعانق) · ۜ س (سكتة) */
+const MSH_WAQF_TXT={'\u06D6':'صلى','\u06D7':'قلى','\u06D8':'مـ','\u06D9':'لا','\u06DA':'ج','\u06DB':'∴','\u06DC':'س'};
 function mshLineInner(s){
  let inner='';
  for(let i=1;i<s.length;i++){
   const seg=s[i],k=seg[0],w0=seg[1],w1=seg[2];
   const words=mshAyahWords(k);
-  const txt=words.slice(w0-1,w1).join(' ');
-  if(!txt)continue;
-  inner+='<span class="msh-seg" data-raw="'+escape(txt)+'">'+escape(txt)+'</span>';
+  const sl=words.slice(w0-1,w1);
+  let cur='',any=false;
+  const flush=function(){
+   if(cur){inner+='<span class="msh-seg" data-raw="'+escape(cur)+'">'+escape(cur)+'</span>';cur='';any=true;}
+  };
+  for(let j=0;j<sl.length;j++){
+   let w=String(sl[j]).replace(/\s+$/,'');
+   const tails=[];
+   /* العلامة بتيجي في آخر الكلمة بعد مسافة (زي "عَلِيمٌ ۚ")، وأحيانًا لوحدها.
+      اللي جوّه الكلمة (زي ۜ في بَصْۜطَة) جزء من رسم الحرف وبيتفضل زي ما هو */
+   while(w.length>1&&MSH_WAQF_TXT[w.charAt(w.length-1)]){
+    tails.unshift(w.charAt(w.length-1));w=w.slice(0,-1).replace(/\s+$/,'');
+   }
+   if(w.length===1&&MSH_WAQF_TXT[w]){tails.unshift(w);w='';}
+   /* ۟ و۠ (الأصفار الصغيرة) بتطلع دواير صغيرة جوّه الآيات، فبنشيلها من العرض بس — النص ما اتلمسش */
+   /* ۟ و۠ وۣ وۧ (الأصفار والأقواس اللي الخط بيرسمها دواير) بتتشال من العرض بس — النص ما اتلمسش */
+   w=w.replace(/[\u06DF\u06E0\u06E3\u06E7\u06EA\u06EB\u06EC]/g,'');
+   if(w){
+    const mparts=w.split(/([\u06E2\u06ED])/);
+    for(let q=0;q<mparts.length;q++){
+     const mp=mparts[q];
+     if(mp==='\u06E2'){flush();inner+='<span class="msh-mk">م</span>';any=true;continue;}
+     if(mp==='\u06ED'){flush();inner+='<span class="msh-mk msh-mk-dn">م</span>';any=true;continue;}
+     if(mp){cur+=(q===0&&cur?' ':'')+mp;any=true;}
+    }
+   }
+   for(let t=0;t<tails.length;t++){
+    flush();inner+='<span class="msh-waqf">'+MSH_WAQF_TXT[tails[t]]+'</span>';any=true;
+   }
+  }
+  flush();
+  if(!any)continue;
   if(w1>=words.length){
    const ay=+k.split(':')[1];
    inner+='<span class="msh-num">'+ar(ay)+'</span>';
@@ -1653,26 +1699,74 @@ function wardStrip(){
  return 'ورد النهاردة: '+ar(pages[0])+(pages.length>1?'–'+ar(last):'')+' · '+ar(done)+'/'+ar(pages.length)+' · الختمة '+pctTxt(khatmaPos());
 }
 
+function mshPageSuraNum(p){
+ const slots=MSH.pages[p-1]||[];
+ for(const s of slots){if(s&&s[0]==='s')return +s[1];if(s&&s[0]==='a')return +s[1][0].split(':')[0];}
+ return 1;
+}
+function mshPageMeta(p){
+ const q=(MSH.q&&MSH.q[p-1])||1;
+ return {juz:Math.ceil(q/8),hizb:Math.ceil(q/4),rub:((q-1)%4)+1};
+}
+function mshPlay(){
+ const s=mshPageSuraNum(readPage);
+ if(!bridge){mutToast('التلاوة متاحة جوّه تطبيق أندرويد');return;}
+ try{bridge.toggle(audio.r,s);mutToast('تلاوة سورة '+label(s)+' من أولها');}catch(e){mutToast('التلاوة مش متاحة دلوقتي');}
+}
+/* أول السورة في أول الصفحة: البانر الكبير. بداية السورة بنعرفها من علامة s في الداتا، ولو الصفحة
+   بتبدأ بعلامة b بس (٢١ سورة) أو صفحة الفاتحة (ما لهاش علامة s ولا b) بنعرف السورة من صفحة بدايتها
+   في chapters. السور اللي بتبدأ في وسط الصفحة (٥٨ سورة) بياخد رأسها بانر مصغّر في مكان بدايتها
+   زي المصحف المطبوع. البسملة بتظهر لكل سورة ما عدا الفاتحة (بسمتلتها آية) والتوبة (ما لهاش بسملة). */
+const MSH_TOP_START={};
+(function(){
+ for(let p=1;p<=604;p++){
+  const sl=MSH.pages[p-1]||[];
+  const f=sl[0]?sl[0][0]:'';
+  if(f==='s'){MSH_TOP_START[p]=+sl[0][1];continue;}
+  if(f==='b'||p===1){
+   const c=(window.chapters||[]).find(function(c){return +c[3]===p;});
+   if(c)MSH_TOP_START[p]=c[0];
+  }
+ }
+})();
+const MSH_SURA_BASM={};
+(window.chapters||[]).forEach(function(c){
+ if(!c||!c[0])return;
+ MSH_SURA_BASM[c[0]]=!!c[4]&&c[0]!==1;
+});
 function mshPageHTML(p){
  p=Math.max(1,Math.min(604,+p||1));
  const slots=MSH.pages[p-1]||[];
+ /* أول السورة: بانر اسم السورة والبسملة الكبيرة بره شبكة السطور زي المصحف المطبوع */
+ let head='',start=0;
+ const sStart=MSH_TOP_START[p]||0;
+ if(sStart){
+  head='<div class="msh-banner" aria-hidden="false"><span class="msh-med" aria-hidden="true"></span><span class="msh-banner-t">سُورَةُ '+escape(label(sStart))+'</span><span class="msh-med" aria-hidden="true"></span></div>';
+  if(MSH_SURA_BASM[sStart]){
+   head+='<div class="msh-basm-big"><span class="msh-basm-t">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span><span class="msh-basm-tail" aria-hidden="true"></span></div>';
+  }
+  while(slots[start]&&(slots[start][0]==='s'||slots[start][0]==='b'))start++;
+ }
  let rows='';
- for(let i=0;i<15;i++){
+ for(let i=start;i<15;i++){
   const s=slots[i];
   if(!s){rows+='<div class="msh-line msh-empty"></div>';continue;}
-  if(s[0]==='s'){rows+='<div class="msh-line msh-band"><span class="msh-band-in"><span class="msh-band-t">سورة '+escape(label(s[1]))+'</span></span></div>';continue;}
+  if(s[0]==='s'){rows+='<div class="msh-line msh-band"><span class="msh-band-in"><span class="msh-med msh-med-s" aria-hidden="true"></span><span class="msh-band-t msh-band-t-s">سُورَةُ '+escape(label(s[1]))+'</span><span class="msh-med msh-med-s" aria-hidden="true"></span></span></div>';continue;}
   if(s[0]==='b'){rows+='<div class="msh-line msh-basm"><span class="msh-inner">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span></div>';continue;}
   rows+='<div class="msh-line"><span class="msh-inner">'+mshLineInner(s)+'</span></div>';
  }
+ const mt=mshPageMeta(p);
+ const metaTxt='الجزء '+ar(mt.juz)+' ('+ar(mt.rub)+'/٤) · الحزب '+ar(mt.hizb);
  return '<div class="msh" id="mshPage">'
   +'<div class="msh-nav" id="mshNav">'
   +'<button type="button" class="msh-navb" data-msh="prev" aria-label="الصفحة السابقة">السابق</button>'
   +'<button type="button" class="msh-navb msh-mid" data-msh="jump" aria-label="انتقل لصفحة">'+ar(p)+' / ٦٠٤</button>'
   +'<button type="button" class="msh-navb" data-msh="next" aria-label="الصفحة التالية">التالي</button>'
   +'</div>'
-  +'<div class="msh-head"><span class="msh-juz">الجزء '+ar(mshPageJuz(p))+'</span><span class="msh-orn" aria-hidden="true">❁</span><span class="msh-sura">'+escape(mshPageSura(p))+'</span></div>'
+  +'<div class="msh-head"><span class="msh-sura">'+escape(mshPageSura(p))+'</span><span class="msh-orn" aria-hidden="true">❁</span><span class="msh-meta">'+metaTxt+'</span></div>'
+  +head
   +'<div class="msh-lines">'+rows+'</div>'
-  +'<div class="msh-foot"><span class="msh-pg'+(isWardDone(p)?' msh-pg-done':'')+'">'+ar(p)+(isWardDone(p)?' ✓':'')+'</span></div>'
+  +'<div class="msh-foot"><button type="button" class="msh-play" data-msh="play" aria-label="تشغيل التلاوة"><span aria-hidden="true">▶</span></button><span class="msh-pg'+(isWardDone(p)?' msh-pg-done':'')+'">'+ar(p)+(isWardDone(p)?' ✓':'')+'</span><span class="msh-footpad" aria-hidden="true"></span></div>'
   +'<div class="msh-ui" id="mshUI"><div class="msh-info">'+escape(wardStrip())+'</div><div class="msh-row"><button type="button" class="msh-btn msh-done'+(isWardDone(p)?' on':'')+'" data-msh="done">'+(isWardDone(p)?'مقفولة ✓':'خلصت الصفحة')+'</button><button type="button" class="msh-btn" data-msh="share">شارك التقرير</button><button type="button" class="msh-btn msh-back" data-msh="back">رجوع</button></div></div>'
   +'</div>';
 }
@@ -1715,40 +1809,56 @@ function mshJustify(inner,boxW){
  if(!segs.length)return;
  inner.style.wordSpacing='0';inner.style.transform='';
  const ctx=mshCtx();ctx.font=mshFontSpec();
- const raw=[],slots=[],w0=[];
- Array.prototype.forEach.call(segs,s=>{const t=s.getAttribute('data-raw')||s.textContent;raw.push(t);slots.push(mshSlots(t));w0.push(ctx.measureText(t).width);});
+ const raw=[],slots=[];
+ Array.prototype.forEach.call(segs,s=>{const t=s.getAttribute('data-raw')||s.textContent;raw.push(t);slots.push(mshSlots(t));});
  Array.prototype.forEach.call(segs,(s,i)=>{if(s.textContent!==raw[i])s.textContent=raw[i];});
- const target=boxW-2;
+ const target=(boxW-2)/MSH_COND;
  if(target<=0)return;
  let w=inner.scrollWidth;
  if(w>=target-1)return;
- /* الكشيدة مسموح بيها بحد أقصى ٥٪ من عرض السطر، وبكشيدة واحدة في المقطع،
-    والباقي يتقفل بمسافة الكلمات وبمقياس عرض بسيط. من غير السقف ده السطر
-    على الشاشات العريضة كان بيتحشّي كشيدات ويطلع حروف متفرقة. */
- const tw=ctx.measureText('\u0640').width||1;
- const deficit=target-w;
- const budget=Math.min(deficit,Math.max(3,Math.round(w*0.05)));
- const sum=w0.reduce((a,b)=>a+b,0)||1;
- let used=0;
- Array.prototype.forEach.call(segs,(s,i)=>{
-  if(!slots[i].length)return;
-  let n=Math.floor(budget*(w0[i]/sum)/tw);
-  n=Math.max(0,Math.min(1,n));
-  if(n&&used+n*tw<=budget){s.textContent=mshInsert(raw[i],slots[i],n);used+=n*tw;}
- });
+ /* السطر القصير جدًا (آخر صفحة أو آخر سورة) بيتوسّط زي المطبوع، مش بيتمدّد */
+ if(w<target*0.55){inner.style.width='100%';inner.style.textAlign='center';inner.style.transformOrigin='center center';inner.style.transform='scaleX('+MSH_COND+')';return;}
+ /* كشيدة على قد ما السطر محتاج: نزيد واحدة في كل مقطع في كل لفة لحد ما يوصل للعرض */
+ let guard=0;
+ while(inner.scrollWidth<target-2&&guard++<30){
+  const snap=Array.prototype.map.call(segs,s=>s.textContent);
+  let added=false;
+  Array.prototype.forEach.call(segs,(s,i)=>{
+   if(!slots[i].length)return;
+   const cur=(s.textContent.match(/\u0640/g)||[]).length;
+   if(cur>=14)return;
+   s.textContent=mshInsert(raw[i],slots[i],cur+1);added=true;
+  });
+  if(!added)break;
+  /* لو اللفة عدّت العرض نرجّعها زي ما كانت: السطر مايعدّيش الصندوق أبدًا */
+  if(inner.scrollWidth>target){Array.prototype.forEach.call(segs,(s,i)=>{s.textContent=snap[i];});break;}
+ }
  w=inner.scrollWidth;
+ /* الكشيدة ممكن تعدّي العرض في اللفة الأخيرة: نشيل واحدة واحدة لحد ما السطر يرجع جوّه الصندوق */
+ let back=0;
+ while(w>target+1&&back++<40){
+  let idx=-1,best=-1;
+  Array.prototype.forEach.call(segs,(s,i)=>{
+   if(!slots[i].length)return;
+   const cur=(s.textContent.match(/\u0640/g)||[]).length;
+   if(cur>best){best=cur;idx=i;}
+  });
+  if(idx<0||best<=0)break;
+  segs[idx].textContent=mshInsert(raw[idx],slots[idx],best-1);
+  w=inner.scrollWidth;
+ }
  if(w<target-2){
   let extra=(target-w)/Math.max(1,raw.length);
-  if(extra>2.5)extra=2.5;
+  if(extra>1.6)extra=1.6;
   const probe=w;
   inner.style.wordSpacing=extra.toFixed(2)+'px';
   w=inner.scrollWidth;
-  if(w>target){inner.style.wordSpacing='0';w=probe;}
+  if(w>target+1){inner.style.wordSpacing='0';w=probe;}
  }
- if(w<target-3&&w>0){
-  const k=Math.min(1.06,target/w);
-  if(k>1.004){inner.style.transformOrigin='right center';inner.style.transform='scaleX('+k.toFixed(4)+')';}
- }
+ let k=1;
+ if(w<target-3&&w>0)k=Math.min(1.04,target/w);
+ inner.style.transformOrigin='right center';
+ if(k>1.004||MSH_COND!==1)inner.style.transform='scaleX('+(MSH_COND*k).toFixed(4)+')';
 }
 function mshTabH(){
  const tb=document.querySelector('.tabbar');
@@ -1757,6 +1867,8 @@ function mshTabH(){
  if(cs.display==='none'||cs.visibility==='hidden')return 0;
  return Math.round(tb.getBoundingClientRect().height)||0;
 }
+const MSH_LHMIN=1.35,MSH_LHMAX=2.55; /* أقل وأكبر مسافة بين السطور */
+const MSH_COND=0.80; /* ضغط أفقي بسيط للسطر عشان الخط يكبر على شاشة الموبايل (١ = من غير ضغط) */
 function mshFit(){
  const page=document.getElementById('mshPage');if(!page)return;
  const box=page.querySelector('.msh-lines');if(!box)return;
@@ -1765,35 +1877,82 @@ function mshFit(){
  const H=box.clientHeight||window.innerHeight;
  const full=box.clientWidth;
  if(!H||!full)return;
- /* نسبة صفحة المصحف (عرض/طول ≈ 0.72) مقفولة في نص الشاشة */
- const frameW=Math.max(220,Math.min(full,Math.round(H*0.72)));
- const pad=Math.max(0,Math.min(Math.round((full-220)/2),Math.round((full-frameW)/2)));
+ /* السطر بيملا العرض للطرفين زي المصحف المطبوع، والكشيدة هي اللي بتقفل الفراغ */
+ const pad=Math.max(3,Math.min(12,Math.round(full*0.008)));
  box.style.paddingInline=pad+'px';
  const inner=full-2*pad-2;
- /* سقف الارتفاع: ١٥ سطر، وكل سطر محتاج 1.55 من حجم الخط عشان الحركات تفضل جوه السطر */
- /* الصفحات القصيرة (الفاتحة وأول البقرة) بتاخد صفوف أقل وبتكبر الخط زي المصحف.
-    كل صف بياخد ارتفاعه الصريح، والصفوف الفاضية بتتقفل لصفر، فمفيش أي صف بيتقص. */
+ /* نرجّع السطور لحالتها الأصلية قبل القياس، وإلا الكشيدة القديمة تخلّي القياس غلط */
+ Array.prototype.forEach.call(page.querySelectorAll('.msh-inner'),function(el){
+  el.style.wordSpacing='0';el.style.transform='';el.style.width='';el.style.textAlign='';
+  Array.prototype.forEach.call(el.querySelectorAll('.msh-seg'),function(sg){
+   const raw=sg.getAttribute('data-raw');
+   if(raw!=null&&sg.textContent!==raw)sg.textContent=raw;
+  });
+ });
  const kids=box.children;
  const filledRow=function(row){return !!(row.querySelector('.msh-inner')||row.classList.contains('msh-band'));};
  let nRows=0;
  Array.prototype.forEach.call(kids,function(row){if(filledRow(row))nRows++;});
  nRows=Math.max(1,Math.min(15,nRows));
- const rowH=Math.max(12,Math.floor((H-7)/nRows));
+ const rowH=Math.max(12,Math.floor((H-6)/nRows));
  box.style.gridTemplateRows=Array.prototype.map.call(kids,function(row){
   return (filledRow(row)?rowH:0)+'px';
  }).join(' ');
- const fsH=Math.max(11,Math.floor(rowH/1.55));
- let fs=fsH;
+ /* أقصى حجم خط مسموح بيه العرض: أطول سطر في الصفحة لازم يفضل جوه الصندوق */
+ page.style.setProperty('--msh-fs','100px');
+ let maxW=0;
+ Array.prototype.forEach.call(page.querySelectorAll('.msh-line .msh-inner'),function(el){
+  if(el.parentNode.classList.contains('msh-basm'))return;
+  const w=el.scrollWidth;if(w>maxW)maxW=w;
+ });
+ const fsW=maxW>0?Math.floor(inner*100/(maxW*MSH_COND)):200;
+ /* والارتفاع كذلك: كل سطر محتاج 1.35 حجم خط على الأقل */
+ let fs=Math.max(11,Math.min(fsW,Math.floor(rowH/MSH_LHMIN)));
  for(let it=0;it<4;it++){
   page.style.setProperty('--msh-fs',fs+'px');
   let maxNat=0;
   Array.prototype.forEach.call(page.querySelectorAll('.msh-line .msh-inner'),el=>{const w=el.scrollWidth;if(w>maxNat)maxNat=w;});
   if(!maxNat)break;
-  if(maxNat>inner&&fs>11){fs=Math.max(11,Math.floor(fs*inner/maxNat));continue;}
+  if(maxNat>inner/MSH_COND&&fs>11){fs=Math.max(11,Math.floor(fs*(inner/MSH_COND)/maxNat));continue;}
   break;
  }
- fs=Math.min(fs,fsH);
+ /* المسافة بين السطور بتطلع من المساحة الفاضية: ١٥ سطر بيملوا الارتفاع المتاح بالكامل */
+ let lh=rowH/fs;
+ if(!(lh>0))lh=1.6;
+ if(lh<MSH_LHMIN)lh=MSH_LHMIN;
+ if(lh>MSH_LHMAX)lh=MSH_LHMAX;
+ /* على الشاشات العريضة السطور مش هتوصّل لعرض الشاشة، فبنضيّق الصندوق على عرض النص
+    بدل ما كل سطر يتوسّط لوحده: الصفحة تفضل عمود واحد زي الورقة المطبوعة */
+ let natMax=0;
+ Array.prototype.forEach.call(page.querySelectorAll('.msh-line .msh-inner'),function(el){
+  if(el.parentNode.classList.contains('msh-basm'))return;
+  const w=el.scrollWidth;if(w>natMax)natMax=w;
+ });
+ const need=Math.ceil(natMax*MSH_COND+2*pad+6);
+ if(natMax&&need<full){box.style.maxWidth=need+'px';box.style.marginInline='auto';}
+ else{box.style.maxWidth='';box.style.marginInline='';}
  page.style.setProperty('--msh-fs',fs+'px');
+ page.style.setProperty('--msh-lh',lh.toFixed(3));
+ /* حماية من القص: العلامات الصغيرة اللي فوق الحرف (الميم الصغيرة) بتزوّد ارتفاع السطر شوية،
+    فلو محتوى أي سطر أطول من سطره بنصغّر الخط درجة درجة لحد ما يدخل بدل ما يتقص من تحت. */
+ let guard=0;
+ while(guard<8&&fs>11){
+  let over=0;
+  Array.prototype.forEach.call(page.querySelectorAll('.msh-line'),function(line){
+   const el=line.querySelector('.msh-inner');
+   if(!el||line.classList.contains('msh-basm'))return;
+   const d=line.scrollHeight-line.clientHeight;
+   if(d>over)over=d;
+  });
+  if(over<=1)break;
+  fs=Math.max(11,Math.floor(fs*0.94));
+  lh=rowH/fs;
+  if(lh<MSH_LHMIN)lh=MSH_LHMIN;
+  if(lh>MSH_LHMAX)lh=MSH_LHMAX;
+  page.style.setProperty('--msh-fs',fs+'px');
+  page.style.setProperty('--msh-lh',lh.toFixed(3));
+  guard++;
+ }
  const justAll=function(){
   Array.prototype.forEach.call(page.querySelectorAll('.msh-line'),line=>{
    const el=line.querySelector('.msh-inner');
@@ -1809,19 +1968,42 @@ function mshTurn(dir){
  if(page)page.classList.add(dir>0?'msh-next':'msh-prev');
  setTimeout(function(){mshSetPage(p);},170);
 }
-function mshSetPage(p){p=Math.max(1,Math.min(604,+p||1));readPage=p;put('readPage',p);render(false);}
+function mshSetPage(p){p=Math.max(1,Math.min(604,+p||1));readPage=p;put('readPage',p);mshKeepUi=true;render(false);}
 let mshWardArmed=true;
 let mshDragged=0;
+let mshUiHidden=true,mshKeepUi=false; /* الأدوات مخفية افتراضيًا: الصفحة تفتح نضيفة */
 function mshWardJump(){
  if(!mshWardArmed||!wardOn())return false;
  mshWardArmed=false;
  const tp=wardToday(),first=tp.filter(p=>!isWardDone(p))[0]||tp[0];
- if(first&&first!==readPage){readPage=first;put('readPage',first);render(false);return true;}
+ if(first&&first!==readPage){readPage=first;put('readPage',first);mshKeepUi=true;render(false);return true;}
  return false;
 }
 function mshBind(){
+ if(mshKeepUi)mshKeepUi=false;else mshUiHidden=true;
+ const pgx=document.getElementById('mshPage');
+ if(pgx)pgx.classList.toggle('msh-hide-ui',mshUiHidden);
  if(mshWardJump())return;
  const pg=document.getElementById('mshPage');
+ if(pg&&!pg.getAttribute('data-ro')){
+  pg.setAttribute('data-ro','1');
+  /* أي تغيير في ارتفاع مساحة السطور (شريط التابات بيختفي، دوران الشاشة، الخط لسه بتحمّل)
+     بيعيد حساب حجم الخط بدل ما السطور تتقص أو تفضل صغيرة على الفاضي */
+  let t=0,lastBH=-1;
+  const bx=pg.querySelector('.msh-lines');
+  if(window.ResizeObserver&&bx){
+   if(window.__mshRO)try{window.__mshRO.disconnect();}catch(e){}
+   const ro=new ResizeObserver(function(){
+    const bh=bx.clientHeight;
+    if(bh===lastBH)return;
+    lastBH=bh;
+    clearTimeout(t);
+    t=setTimeout(function(){mshFit();},30);
+   });
+   ro.observe(bx);
+   window.__mshRO=ro;
+  }
+ }
  if(pg&&!pg.getAttribute('data-swipe')){
   pg.setAttribute('data-swipe','1');
   let x0=null,y0=null;
@@ -1833,9 +2015,9 @@ function mshBind(){
   const up=function(e){
    if(x0==null)return;
    const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;
-   if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.6)return;
+   if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6)return;
    mshDragged=Date.now();
-   mshTurn(dx>0?-1:1);
+   mshTurn(dx>0?1:-1);
   };
   if(window.PointerEvent){
    pg.addEventListener('pointerdown',down);
@@ -1854,13 +2036,20 @@ function mshBind(){
    const txt=wardReport();
    try{if(window.NativeTools&&NativeTools.share)NativeTools.share(txt);else if(window.NativeTools&&NativeTools.copy){NativeTools.copy(txt);}else{mutToast('المشاركة مش متاحة');}}catch(e){mutToast('المشاركة مش متاحة');}
   }
+  else if(a==='play')mshPlay();
   else if(a==='prev')mshSetPage(readPage-1);
   else if(a==='next')mshSetPage(readPage+1);
   else if(a==='jump')go({id:'jump'});
   else if(a==='back')prev();
  });
  const page=document.getElementById('mshPage');
- if(page)page.onclick=()=>{if(Date.now()-(mshDragged||0)<450)return;page.classList.toggle('msh-hide-ui');};
+ if(page)page.onclick=()=>{
+  if(Date.now()-(mshDragged||0)<450)return;
+  mshUiHidden=!mshUiHidden;
+  page.classList.toggle('msh-hide-ui',mshUiHidden);
+  /* الشريطين بيتشالوا، والمساحة بترجع للسطور فبنعيد حساب حجم الخط */
+  requestAnimationFrame(function(){mshFit();requestAnimationFrame(mshFit);});
+ };
  const run=()=>setTimeout(mshFit,0);
  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(run);setTimeout(run,60);}
  else run();

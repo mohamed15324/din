@@ -9,7 +9,7 @@
   var W = window;
   if (W.NativePrayer && W.NativeAudio && W.NativeTools) return; /* داخل تطبيق أندرويد */
   W.__WEBAPP = true;
-  var BUILD = '3.9.8';
+  var BUILD = '3.9.14';
   /* لو الإصدار اتغيّر: امسح كاش الواجهة القديم وسجّل من جديد، وبعدها تحديث واحد */
   try {
     var seenBuild = ls('web:build', '');
